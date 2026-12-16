@@ -12,13 +12,14 @@
 |---|---|
 | `app/index.html` | Код застосунку (один файл: HTML, CSS, JavaScript). Дані зберігає у вбудованій базі артефакту. |
 | `skill/tracker-z-nagaduvanniamy/SKILL.md` | Скіл для Claude: ставить питання, що відстежувати, і сам будує такий трекер під будь-яку тему (підписки, дедлайни, договори, документи, клієнти). |
+| `tracker-z-nagaduvanniamy.zip` | Той самий скіл, запакований для завантаження в Claude. |
 | `scheduled-task-prompt.md` | Текст щоденного запланованого завдання, яке перевіряє дати й нагадує. |
 
 ## Як встановити
 
 ### Варіант 1. Через скіл (найпростіше)
 
-1. Завантажте папку `skill/tracker-z-nagaduvanniamy` як ZIP.
+1. Завантажте готовий архів скіла: [tracker-z-nagaduvanniamy.zip](https://github.com/Areta/subscription-tracker/raw/main/tracker-z-nagaduvanniamy.zip).
 2. У claude.ai відкрийте **Settings → Capabilities → Skills** (або **Customize → Skills**) і натисніть **Upload skill**, оберіть ZIP.
 3. Увімкніть скіл.
 4. Напишіть Claude: «Зроби мені трекер підписок з нагадуваннями». Claude поставить кілька питань, створить застосунок, закріпить його в боковій панелі й налаштує щоденну перевірку.
