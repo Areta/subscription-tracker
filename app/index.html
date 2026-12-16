@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Трекер підписок</title>
+<meta name="claude:search" content="Особистий застосунок для обліку підписок: список сервісів, сума на місяць і на рік, прогноз на поточний місяць, найближчі оплати й кнопка скасування. Дані зберігаються в застосунку, Claude щоранку нагадує про оплати. Схоже на панель витрат або менеджер підписок.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fira+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#F4F7FD,#030916);--bg2:light-dark(#E3ECF9,#0B1D40);
+--ink:light-dark(#0B1D40,#F4F7FF);--mut:light-dark(#4A5F80,#9FB3D1);
+--card:light-dark(#FFFFFF,#0F2347);--line:light-dark(#C7D8F0,#2A4A80);
+--hero:#0B1D40;--heroInk:#F4F7FF;--heroMut:#9FB3D1;
+--blue:light-dark(#1F64D0,#4DA3FF);--gold:#F5A623;--red:light-dark(#C62F3B,#FF7A85);
+--dot:light-dark(#9DBFEA55,#2A4A8066)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;color:var(--ink);font:16px/1.5 "Fira Sans",system-ui,sans-serif;overflow-x:clip;
+background:radial-gradient(var(--dot) 1.2px,transparent 1.3px) 0 0/22px 22px,linear-gradient(180deg,var(--bg),var(--bg2));min-height:100vh}
+main{max-width:1080px;margin:0 auto;padding:20px 16px 48px}
+header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+h1{font-size:34px;line-height:1.05;font-weight:800;margin:0;flex:1}
+.fresh{color:var(--mut);font-size:14px}
+button{font:inherit;font-weight:600;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);min-height:44px;padding:0 16px;cursor:pointer}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+button.gold{background:var(--gold);border-color:var(--gold);color:#0B1D40}
+button.warn{background:var(--red);border-color:var(--red);color:#fff}
+button.ghost{background:transparent}
+button:disabled{opacity:.5;cursor:default}
+.hero{background:var(--hero);color:var(--heroInk);border-radius:22px;padding:28px;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:28px;box-shadow:0 18px 40px #0B1D4033}
+.hero .lbl{color:var(--heroMut);font-size:15px}
+.big{font-size:clamp(36px,7vw,64px);font-weight:800;line-height:1;margin:6px 0 10px;letter-spacing:-.02em}
+.big small{display:block;font-size:.3em;margin:8px 0 0 !important;font-weight:600;color:var(--gold);margin-left:6px}
+.hero .sub{color:var(--heroMut)}
+.hero .sub b{color:var(--heroInk)}
+.month{border-left:1px solid #2A4A80;padding-left:24px;display:grid;gap:14px;align-content:start}
+.month .row{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+.month .v{font-size:24px;font-weight:800}
+.month .v.g{color:var(--gold)}
+.next{background:#0F2347;border:1px solid #2A4A80;border-radius:14px;padding:12px 14px}
+.next .n{font-weight:600}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;margin-top:18px}
+section.box{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px}
+h2{font-size:20px;margin:0 0 14px;font-weight:800}
+.tl{display:grid;gap:4px}
+.tl .it{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.tl .it:last-child{border-bottom:0}
+.dd{font-weight:800;font-size:15px;color:var(--blue)}
+.dd span{display:block;font-weight:400;font-size:13px;color:var(--mut)}
+.soon .dd{color:var(--gold)}
+.amt{font-weight:600;white-space:nowrap}
+.bars{display:grid;gap:12px}
+.bar .t{display:flex;justify-content:space-between;font-size:15px;gap:8px}
+.bar .tr{height:10px;border-radius:6px;background:var(--bg2);margin-top:5px;overflow:hidden}
+.bar .f{height:100%;border-radius:6px;background:var(--blue)}
+.bar:first-child .f{background:var(--gold)}
+.listhead{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:28px 0 12px}
+.listhead h2{margin:0;flex:1}
+.seg{display:flex;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card)}
+.seg button{border:0;border-radius:0;background:transparent}
+.seg button[aria-pressed=true]{background:var(--hero);color:#F4F7FF}
+.subs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:14px}
+.sc{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;display:grid;gap:10px}
+.sc.off{opacity:.65}
+.sc .top{display:flex;justify-content:space-between;gap:10px;align-items:start}
+.sc .nm{font-weight:800;font-size:18px;line-height:1.2;overflow-wrap:anywhere}
+.chip{font-size:13px;padding:2px 10px;border-radius:999px;background:var(--bg2);color:var(--mut);white-space:nowrap}
+.chip.st{background:transparent;border:1px solid var(--line)}
+.sc .money{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.sc .pm{font-size:22px;font-weight:800}
+.sc .raw{color:var(--mut);font-size:14px}
+.sc .meta{color:var(--mut);font-size:14px}
+.sc .meta b{color:var(--ink);font-weight:600}
+.sc .acts{display:flex;gap:8px;flex-wrap:wrap}
+.confirm{background:var(--bg2);border-radius:12px;padding:12px;display:grid;gap:10px}
+.editor{position:fixed;inset:auto 16px 16px auto;width:min(420px,calc(100vw - 32px));max-height:calc(100vh - 32px);overflow:auto;z-index:5;box-shadow:0 20px 60px #0B1D4055}
+.editor[hidden]{display:none}
+form{display:grid;gap:10px}
+label{display:grid;gap:4px;font-size:14px;color:var(--mut)}
+input,select{font:inherit;font-size:16px;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+input:focus-visible,select:focus-visible{outline:3px solid var(--gold);outline-offset:1px}
+.ferr{color:var(--red);margin:0;font-size:14px;min-height:1em}
+.msg{padding:14px 16px;border-radius:14px;border:1px solid var(--line);background:var(--card);margin:14px 0}
+.msg.err{border-color:var(--red)}
+.empty{color:var(--mut);padding:8px 0}
+.note{color:var(--mut);font-size:14px;margin-top:28px}
+.note a{color:var(--blue)}
+.sk{background:linear-gradient(90deg,#ffffff10,#ffffff30,#ffffff10);border-radius:8px;height:1em}
+@media(max-width:760px){.hero{grid-template-columns:minmax(0,1fr);padding:22px}.month{border-left:0;border-top:1px solid #2A4A80;padding:18px 0 0}.grid{grid-template-columns:minmax(0,1fr)}h1{font-size:30px}}
+@media(prefers-reduced-motion:no-preference){.sc,.bar .f{transition:opacity .2s,width .4s}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>Мої підписки</h1>
+  <span class="fresh" id="fresh">Завантажую…</span>
+  <button id="addBtn" class="gold" type="button">Додати підписку</button>
+</header>
+<div id="status"></div>
+
+<div class="hero" id="hero">
+  <div>
+    <div class="lbl">Підписки коштують</div>
+    <div class="big" id="perMonth">—<small>₴ / міс</small></div>
+    <div class="sub" id="perYear">Рахую…</div>
+  </div>
+  <div class="month">
+    <div class="lbl" id="monthName">Цей місяць</div>
+    <div class="row"><span>Уже сплачено</span><span class="v" id="paid">—</span></div>
+    <div class="row"><span>Ще буде списано</span><span class="v g" id="ahead">—</span></div>
+    <div class="next" id="nextBox"><div class="lbl">Найближча оплата</div><div class="n" id="nextName">—</div></div>
+  </div>
+</div>
+
+<div class="grid">
+  <section class="box"><h2>Найближчі 30 днів</h2><div class="tl" id="tl"><div class="empty">—</div></div></section>
+  <section class="box"><h2>За категоріями, на місяць</h2><div class="bars" id="bars"><div class="empty">—</div></div></section>
+</div>
+
+<div class="listhead">
+  <h2>Усі підписки</h2>
+  <div class="seg" role="group" aria-label="Фільтр">
+    <button type="button" data-f="active" aria-pressed="true">Активні</button>
+    <button type="button" data-f="off" aria-pressed="false">Скасовані</button>
+    <button type="button" data-f="all" aria-pressed="false">Усі</button>
+  </div>
+</div>
+<div class="subs" id="subs"></div>
+
+<section class="box editor" id="editor" hidden>
+  <h2 id="formTitle">Нова підписка</h2>
+  <form id="form" novalidate>
+    <label>Назва<input name="name" maxlength="80" required></label>
+    <label>Сума<input name="amount" type="number" min="0" step="0.01" inputmode="decimal" required></label>
+    <label>Валюта<select name="currency"><option>UAH</option><option>USD</option><option>EUR</option></select></label>
+    <label>Як часто<select name="period"><option>Щотижня</option><option selected>Щомісяця</option><option>Щокварталу</option><option>Щороку</option></select></label>
+    <label>Наступна оплата<input name="next" type="date" required></label>
+    <label>Категорія<select name="category"><option>AI та сервіси</option><option>Робота</option><option>Навчання</option><option>Розваги</option><option>Хмара і сховище</option><option>Інше</option></select></label>
+    <label>Статус<select name="status"><option>Активна</option><option>Пробний період</option><option>Пауза</option><option>Скасована</option></select></label>
+    <label>Де скасувати (посилання)<input name="link" type="url" placeholder="https://"></label>
+    <p class="ferr" id="formErr" role="alert"></p>
+    <div class="acts"><button class="gold" id="saveBtn" type="submit">Зберегти</button><button type="button" id="closeBtn">Закрити</button><button type="button" class="ghost" id="del" hidden>Видалити</button></div>
+  </form>
+</section>
+
+<p class="note">Дані зберігаються в самому застосунку. Додавати й змінювати підписки можна тут або написавши Claude в чаті, наприклад «додай Canva 120 грн щомісяця» чи «відпишись від Netflix». Щоранку Claude перевіряє оплати й нагадує за 1–3 дні. Скасування тут лише позначає підписку в базі: саму підписку відключіть на сайті сервісу.</p>
+</main>
+
+<script>
+{
+const MON = ["січень","лютий","березень","квітень","травень","червень","липень","серпень","вересень","жовтень","листопад","грудень"];
+const MONG = ["січня","лютого","березня","квітня","травня","червня","липня","серпня","вересня","жовтня","листопада","грудня"];
+const FACT = {"Щотижня":52/12,"Щомісяця":1,"Щокварталу":1/3,"Щороку":1/12};
+const SYM = {UAH: "₴", USD: "$", EUR: "€"};
+const $ = id => document.getElementById(id);
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt = n => Math.round(n).toLocaleString("uk-UA");
+const fmt2 = n => (Math.round(n * 100) / 100).toLocaleString("uk-UA", {maximumFractionDigits: 2});
+const money = (n, c, f) => `${(f || fmt2)(n)} ${SYM[c] || c}`;
+const sumBy = list => { const o = {}; for (const [c, v] of list) o[c] = (o[c] || 0) + v; return o; };
+const multi = (o, f) => { const e = Object.entries(o).filter(([, v]) => Math.abs(v) >= 0.005).sort((a, b) => b[1] - a[1]); return e.length ? e.map(([c, v]) => money(v, c, f)).join(" + ") : "0 ₴"; };
+const pad = n => String(n).padStart(2, "0");
+const iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const parse = s => { if (!s) return null; const [y, m, d] = String(s).slice(0, 10).split("-").map(Number); return y ? new Date(y, m - 1, d) : null; };
+const today = (() => { const n = new Date(); return new Date(n.getFullYear(), n.getMonth(), n.getDate()); })();
+const dayDiff = d => Math.round((d - today) / 864e5);
+const human = d => `${d.getDate()} ${MONG[d.getMonth()]}`;
+const num = v => typeof v === "number" && isFinite(v) ? v : Number(v) || 0;
+function step(d, per) {
+  const r = new Date(d);
+  if (per === "Щотижня") { r.setDate(r.getDate() + 7); return r; }
+  const add = per === "Щокварталу" ? 3 : per === "Щороку" ? 12 : 1;
+  const day = d.getDate(); r.setDate(1); r.setMonth(r.getMonth() + add);
+  r.setDate(Math.min(day, new Date(r.getFullYear(), r.getMonth() + 1, 0).getDate())); return r;
+}
+
+let db = null, subs = [], pays = [], filter = "active", confirmId = null, editId = null, gotSubs = false;
+
+function showStatus(html, err) { $("status").innerHTML = html ? `<div class="msg${err ? " err" : ""}">${html}</div>` : ""; }
+const isOn = s => s.status === "Активна" || s.status === "Пробний період";
+
+function norm(doc) {
+  const s = doc.data() || {};
+  const per = FACT[s.period] ? s.period : "Щомісяця";
+  const amount = num(s.amount);
+  return {id: doc.id, name: String(s.name || "Без назви"), amount, code: SYM[s.currency] ? s.currency : "UAH", per,
+    cat: String(s.category || "Інше"), status: String(s.status || "Активна"), next: parse(s.next), link: String(s.link || ""),
+    remind: num(s.remindDays) || 3, note: String(s.note || ""), raw: s, monthly: amount * FACT[per]};
+}
+
+function occurrences(s, from, to) {
+  const out = []; if (!s.next) return out;
+  let d = new Date(s.next), g = 0;
+  while (d < from && g++ < 600) d = step(d, s.per);
+  while (d <= to && g++ < 1200) { out.push(new Date(d)); d = step(d, s.per); }
+  return out;
+}
+
+function render() {
+  const on = subs.filter(isOn);
+  const month = sumBy(on.map(s => [s.code, s.monthly]));
+  const year = {}; for (const c in month) year[c] = month[c] * 12;
+  $("perMonth").innerHTML = `${esc(multi(month, fmt))}<small>на місяць</small>`;
+  $("perYear").innerHTML = on.length ? `<b>${esc(multi(year, fmt))}</b> на рік · <b>${on.length}</b> активних` : (gotSubs ? "Активних підписок поки немає" : "Завантажую…");
+
+  const mStart = new Date(today.getFullYear(), today.getMonth(), 1), mEnd = new Date(today.getFullYear(), today.getMonth() + 1, 0);
+  $("monthName").textContent = MON[today.getMonth()][0].toUpperCase() + MON[today.getMonth()].slice(1) + " " + today.getFullYear();
+  const paid = sumBy(pays.filter(p => { const d = parse(p.date); return d && d >= mStart && d <= mEnd; }).map(p => [p.currency || "UAH", num(p.amount)]));
+  const aheadL = [], up = [];
+  const in30 = new Date(today); in30.setDate(in30.getDate() + 30);
+  for (const s of on) {
+    for (const d of occurrences(s, today, mEnd)) aheadL.push([s.code, s.amount]);
+    for (const d of occurrences(s, today, in30)) up.push({s, d});
+  }
+  up.sort((a, b) => a.d - b.d);
+  $("paid").textContent = multi(paid);
+  $("ahead").textContent = multi(sumBy(aheadL));
+  const n = up[0];
+  $("nextName").innerHTML = n
+    ? `${esc(n.s.name)} · ${esc(human(n.d))} · ${esc(money(n.s.amount, n.s.code))}${dayDiff(n.d) <= 0 ? " · сьогодні" : dayDiff(n.d) === 1 ? " · завтра" : ` · через ${dayDiff(n.d)} дн.`}`
+    : "Немає оплат у найближчі 30 днів";
+
+  $("tl").innerHTML = up.length ? up.slice(0, 10).map(({s, d}) => {
+    const k = dayDiff(d);
+    return `<div class="it${k <= 3 ? " soon" : ""}"><div class="dd">${esc(d.getDate())}<span>${esc(MONG[d.getMonth()])}</span></div>
+      <div><div>${esc(s.name)}</div><div style="color:var(--mut);font-size:13px">${k <= 0 ? "сьогодні" : k === 1 ? "завтра" : "через " + k + " дн."}${s.status === "Пробний період" ? " · кінець пробного періоду" : ""}</div></div>
+      <div class="amt">${esc(money(s.amount, s.code))}</div></div>`;
+  }).join("") : `<div class="empty">Оплат у найближчі 30 днів немає.</div>`;
+
+  const cats = {};
+  for (const s of on) { cats[s.cat] = cats[s.cat] || {n: 0, by: {}}; cats[s.cat].n++; cats[s.cat].by[s.code] = (cats[s.cat].by[s.code] || 0) + s.monthly; }
+  const cl = Object.entries(cats).sort((a, b) => b[1].n - a[1].n);
+  const max = cl.length ? cl[0][1].n : 1;
+  $("bars").innerHTML = cl.length ? cl.map(([c, v]) =>
+    `<div class="bar"><div class="t"><span>${esc(c)} · ${v.n}</span><b>${esc(multi(v.by))}</b></div><div class="tr"><div class="f" style="width:${Math.max(3, v.n / max * 100).toFixed(1)}%"></div></div></div>`).join("")
+    : `<div class="empty">Тут з'явиться розподіл, коли будуть активні підписки.</div>`;
+
+  const list = subs.filter(s => filter === "all" ? true : filter === "active" ? isOn(s) : !isOn(s))
+    .sort((a, b) => (isOn(b) - isOn(a)) || ((a.next || 9e15) - (b.next || 9e15)));
+  $("subs").innerHTML = list.length ? list.map(card).join("") :
+    `<div class="empty">${subs.length ? "У цьому фільтрі нічого немає." : gotSubs ? "Підписок поки немає. Натисніть «Додати підписку» або напишіть Claude в чаті, наприклад «додай Canva 120 грн щомісяця, 20 числа»." : "Завантажую…"}</div>`;
+}
+
+function card(s) {
+  const on = isOn(s);
+  const k = s.next ? dayDiff(s.next) : null;
+  const when = !s.next ? "дата оплати не вказана"
+    : k < 0 ? `оплата ${human(s.next)} минула, дата оновиться зранку`
+    : `наступна оплата <b>${esc(human(s.next))}</b>${k === 0 ? ", сьогодні" : k === 1 ? ", завтра" : `, через ${k} дн.`}`;
+  const link = /^https:\/\//.test(s.link) ? ` · <a href="${esc(s.link)}" target="_blank" rel="noopener" style="color:var(--blue)">де скасувати</a>` : "";
+  const acts = confirmId === s.id
+    ? `<div class="confirm"><div>Позначити «${esc(s.name)}» як скасовану? Це звільнить ${esc(money(s.monthly, s.code))} на місяць.</div>
+       <div class="acts"><button type="button" class="warn" data-act="yes" data-id="${esc(s.id)}">Так, скасувати</button><button type="button" data-act="no">Ні</button></div></div>`
+    : `<div class="acts">${on ? `<button type="button" data-act="cancel" data-id="${esc(s.id)}">Скасувати</button>` : `<button type="button" class="ghost" data-act="restore" data-id="${esc(s.id)}">Повернути</button>`}<button type="button" class="ghost" data-act="edit" data-id="${esc(s.id)}">Змінити</button></div>`;
+  return `<article class="sc${on ? "" : " off"}">
+    <div class="top"><div class="nm">${esc(s.name)}</div><span class="chip${s.status === "Активна" ? "" : " st"}">${esc(s.status === "Активна" ? s.cat : s.status)}</span></div>
+    <div class="money"><span class="pm">${esc(money(s.amount, s.code))}</span>
+      <span class="raw">${esc(s.per.toLowerCase())}${s.per !== "Щомісяця" ? ` · ≈ ${esc(money(s.monthly, s.code))} / міс` : ""}</span></div>
+    <div class="meta">${on ? when : "не списується"}${link}</div>
+    ${acts}</article>`;
+}
+
+function openForm(s) {
+  editId = s ? s.id : null;
+  const f = $("form");
+  f.elements.name.value = s ? s.name : "";
+  f.elements.amount.value = s ? s.amount : "";
+  f.elements.currency.value = s ? s.code : "UAH";
+  f.elements.period.value = s ? s.per : "Щомісяця";
+  f.elements.next.value = s && s.next ? iso(s.next) : "";
+  f.elements.category.value = s ? s.cat : "AI та сервіси";
+  f.elements.status.value = s ? s.status : "Активна";
+  f.elements.link.value = s ? s.link : "";
+  $("formTitle").textContent = s ? "Змінити підписку" : "Нова підписка";
+  $("del").hidden = !s;
+  $("editor").hidden = false;
+  f.elements.name.focus();
+}
+
+async function save(e) {
+  e.preventDefault();
+  const f = $("form"), v = n => f.elements[n].value.trim();
+  if (!v("name") || !(Number(v("amount")) > 0) || !v("next")) { $("formErr").textContent = "Вкажіть назву, суму більше нуля і дату наступної оплати."; return; }
+  $("formErr").textContent = "";
+  const old = editId ? (subs.find(x => x.id === editId) || {}).raw || {} : {};
+  const data = Object.assign({}, old, {name: v("name"), amount: Number(v("amount")), currency: v("currency"), period: v("period"), next: v("next"),
+    category: v("category"), status: v("status"), link: /^https:\/\//.test(v("link")) ? v("link") : "", remindDays: old.remindDays || 3,
+    updatedAt: new Date().toISOString(), source: "застосунок"});
+  if (!editId) data.createdAt = new Date().toISOString();
+  const id = editId || ("s" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6));
+  $("saveBtn").disabled = true;
+  try { await db.doc("subs/" + id).set(data); $("editor").hidden = true; showStatus(`«${esc(data.name)}» збережено.`); }
+  catch (err) { $("formErr").textContent = "Не вдалося зберегти. Спробуйте ще раз."; }
+  finally { $("saveBtn").disabled = false; }
+}
+
+async function setStatus(s, cancel) {
+  try {
+    await db.doc("subs/" + s.id).update(cancel
+      ? {status: "Скасована", cancelledAt: iso(today), saved: Math.round(s.monthly * 100) / 100, updatedAt: new Date().toISOString()}
+      : {status: "Активна", cancelledAt: null, saved: null, updatedAt: new Date().toISOString()});
+    confirmId = null;
+    showStatus(cancel ? `«${esc(s.name)}» позначено скасованою. Не забудьте вимкнути її на сайті сервісу.` : `«${esc(s.name)}» знову активна.`);
+  } catch (e) { showStatus("Не вдалося зберегти зміну. Спробуйте ще раз.", true); }
+}
+
+document.addEventListener("click", async e => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.id === "addBtn") return openForm(null);
+  if (b.id === "closeBtn") { $("editor").hidden = true; return; }
+  if (b.id === "del") {
+    if (b.dataset.sure !== "1") { b.dataset.sure = "1"; b.textContent = "Точно видалити?"; return; }
+    b.dataset.sure = ""; b.textContent = "Видалити";
+    try { await db.doc("subs/" + editId).delete(); $("editor").hidden = true; showStatus("Підписку видалено."); } catch { $("formErr").textContent = "Не вдалося видалити."; }
+    return;
+  }
+  if (b.dataset.f) {
+    filter = b.dataset.f;
+    document.querySelectorAll(".seg button").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+    return render();
+  }
+  const s = subs.find(x => x.id === b.dataset.id);
+  if (b.dataset.act === "cancel") { confirmId = s.id; render(); }
+  else if (b.dataset.act === "no") { confirmId = null; render(); }
+  else if (b.dataset.act === "edit" && s) openForm(s);
+  else if (b.dataset.act === "yes" && s) { b.disabled = true; setStatus(s, true); }
+  else if (b.dataset.act === "restore" && s) { b.disabled = true; setStatus(s, false); }
+});
+$("form").addEventListener("submit", save);
+
+render();
+(async () => {
+  try { db = window.claude ? await window.claude.use("db") : null; } catch { db = null; }
+  if (!db) { $("fresh").textContent = ""; showStatus("Відкрийте застосунок у Claude під своїм акаунтом, щоб побачити дані.", true); return; }
+  const t = setTimeout(() => { if (!gotSubs) showStatus("Дані завантажуються довше, ніж зазвичай…"); }, 10000);
+  db.collection("subs").onSnapshot(snap => {
+    clearTimeout(t); gotSubs = true; showStatus("");
+    subs = snap.docs.map(norm);
+    $("fresh").textContent = "Оновлено о " + new Date().toLocaleTimeString("uk-UA", {hour: "2-digit", minute: "2-digit"});
+    render();
+  }, () => { clearTimeout(t); showStatus("Не вдалося прочитати дані. Оновіть сторінку.", true); });
+  db.collection("payments").onSnapshot(snap => { pays = snap.docs.map(d => d.data() || {}); render(); }, () => {});
+})();
+}
+</script>
+</body>
+</html>
